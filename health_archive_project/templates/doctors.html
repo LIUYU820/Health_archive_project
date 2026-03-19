@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}医生专家库{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2 class="mb-4">🧑‍⚕ 医生专家库</h2>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alert alert-info alert-dismissible fade show text-center" role="alert" id="flash-message">
+  医生信息已修改
+
+</div>
+
+
+    {% endif %}
+  {% endwith %}
+
+  <script>
+  window.onload = function () {
+    const flash = document.getElementById('flash-message');
+    if (flash) {
+      setTimeout(() => {
+        // 优雅淡出动画（可选）
+        flash.classList.remove('show');
+        flash.classList.add('fade');
+        // 过渡一段时间后彻底删除元素
+        setTimeout(() => {
+          flash.remove();
+        }, 500); // 500ms 是 Bootstrap 淡出的动画时间
+      }, 3000); // 3秒后开始关闭
+    }
+  };
+</script>
+
+
+  {% if session.get('role') == 'admin' %}
+  <form method="POST" action="/doctors" class="card p-4 shadow-sm mb-5">
+    <h5 class="mb-3">➕ 添加医生信息（将绑定已有账号）</h5>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label>关联用户账号（用户名）</label>
+        <input type="text" name="username" class="form-control" required>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>姓名</label>
+        <input type="text" name="name" class="form-control" required>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>性别</label>
+        <select name="gender" class="form-select">
+          <option value="男">男</option>
+          <option value="女">女</option>
+        </select>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>职称</label>
+        <input type="text" name="title" class="form-control">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>所属科室</label>
+        <input type="text" name="department" class="form-control">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>所在医院</label>
+        <input type="text" name="hospital" class="form-control">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>擅长领域</label>
+        <input type="text" name="expertise" class="form-control">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>联系方式</label>
+        <input type="text" name="contact" class="form-control">
+      </div>
+      <div class="col-md-12 mb-3">
+        <label>备注</label>
+        <textarea name="note" class="form-control" rows="3"></textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">提交专家信息</button>
+  </form>
+  {% endif %}
+
+  <h4 class="mb-3">📋 专家信息列表</h4>
+  <table class="table table-bordered table-striped table-hover">
+    <thead class="table-light">
+      <tr>
+        <th>姓名</th>
+        <th>性别</th>
+        <th>职称</th>
+        <th>医院</th>
+        <th>科室</th>
+        <th>专长</th>
+        <th>联系方式</th>
+        {% if session.get('role') == 'admin' %}
+        <th>操作</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+  {% for d in doctors %}
+  <tr id="row-{{ d.id }}">
+    <td>{{ d.name }}</td>
+    <td>{{ d.gender }}</td>
+    <td>
+      <input name="title" value="{{ d.title }}" class="form-control form-control-sm editable" disabled form="form-{{ d.id }}">
+    </td>
+    <td>
+      <input name="hospital" value="{{ d.hospital }}" class="form-control form-control-sm editable" disabled form="form-{{ d.id }}">
+    </td>
+    <td>
+      <input name="department" value="{{ d.department }}" class="form-control form-control-sm editable" disabled form="form-{{ d.id }}">
+    </td>
+    <td>
+      <input name="specialty" value="{{ d.specialty }}" class="form-control form-control-sm editable" disabled form="form-{{ d.id }}">
+    </td>
+    <td>
+      <input name="contact" value="{{ d.contact }}" class="form-control form-control-sm editable" disabled form="form-{{ d.id }}">
+    </td>
+    {% if session.get('role') == 'admin' %}
+<td>
+  <form method="POST" action="/doctors/edit/{{ d.id }}" id="form-{{ d.id }}">
+    <button type="button" class="btn btn-sm btn-warning" onclick="enableEdit({{ d.id }})">修改</button>
+    <button type="submit" class="btn btn-sm btn-success d-none" id="save-{{ d.id }}">保存</button>
+    <a href="/doctors/delete/{{ d.id }}" class="btn btn-sm btn-danger ms-1" onclick="return confirm('确认删除该医生？')">删除</a>
+  </form>
+</td>
+{% endif %}
+
+  </tr>
+  {% endfor %}
+</tbody>
+
+  </table>
+</div>
+<script>
+function enableEdit(id) {
+  const row = document.getElementById(`row-${id}`);
+  const inputs = row.querySelectorAll(".editable");
+  inputs.forEach(input => input.removeAttribute("disabled"));
+  document.getElementById(`save-${id}`).classList.remove("d-none");
+}
+</script>
+
+
+
+{% endblock %}

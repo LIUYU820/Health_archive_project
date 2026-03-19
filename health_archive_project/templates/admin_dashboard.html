@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}后台数据总览{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2 class="mb-4 fw-bold text-primary">后台数据总览</h2>
+
+  <!-- 统计卡片 -->
+  <div class="row mb-4 g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 text-center bg-gradient" style="background: linear-gradient(135deg, #fddb92, #d1fdff); color: #333;">
+        <h6 class="mb-2">累计体检次数</h6>
+        <h2 class="fw-bold">{{ total_records }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 text-center bg-gradient" style="background: linear-gradient(135deg, #fddb92, #d1fdff); color: #333;">
+        <h6 class="mb-2">总用户数</h6>
+        <h2 class="fw-bold">{{ total_users }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 text-center bg-gradient" style="background: linear-gradient(135deg, #f6d365, #fda085); color: #333;">
+        <h6 class="mb-2">高血压人数</h6>
+        <h2 class="fw-bold text-danger">{{ high_bp_count }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表 -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card p-3 rounded-4 shadow-sm">
+        <h6 class="mb-3">📈 日新增用户趋势</h6>
+        <div id="daily_chart" style="height:300px;"></div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3 rounded-4 shadow-sm">
+        <h6 class="mb-3">📊 每月体检次数</h6>
+        <div id="monthly_chart" style="height:300px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 积分排行榜 -->
+  <div class="card mb-4 p-3 rounded-4 shadow-sm">
+    <h6 class="mb-3">🏆 积分排行榜 TOP10</h6>
+    <table class="table table-hover align-middle rounded-3 overflow-hidden">
+      <thead class="table-light">
+        <tr><th>排名</th><th>用户名</th><th>积分</th></tr>
+      </thead>
+      <tbody>
+      {% for user in rank_list %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ user.username }}</td>
+          <td class="text-primary fw-bold">{{ user.points }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 高危预警 -->
+  <div class="card p-3 rounded-4 shadow-sm mb-4">
+    <h6 class="mb-3">⚠️ 高危用户分级（最近20条）</h6>
+    <table class="table table-striped align-middle rounded-3 overflow-hidden">
+      <thead class="table-light">
+        <tr><th>用户名</th><th>血压</th><th>日期</th><th>风险等级</th></tr>
+      </thead>
+      <tbody>
+      {% for u in risk_users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.blood_pressure }}</td>
+          <td>{{ u.record_date }}</td>
+          <td>
+            {% if u.risk_level == '重度' %}
+              <span class="badge bg-danger">重度</span>
+            {% elif u.risk_level == '中度' %}
+              <span class="badge bg-warning text-dark">中度</span>
+            {% else %}
+              <span class="badge bg-secondary">轻度</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ECharts -->
+<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
+<script>
+const dailyChart = echarts.init(document.getElementById('daily_chart'));
+dailyChart.setOption({
+  tooltip: { trigger: 'axis' },
+  xAxis: { type: 'category', data: {{ user_daily | map(attribute='day') | list | tojson }} },
+  yAxis: { type: 'value' },
+  series: [{ data: {{ user_daily | map(attribute='count') | list | tojson }}, type: 'line', smooth:true, areaStyle:{} }]
+});
+
+const monthlyChart = echarts.init(document.getElementById('monthly_chart'));
+monthlyChart.setOption({
+  tooltip: { trigger: 'axis' },
+  xAxis: { type: 'category', data: {{ monthly | map(attribute='month') | list | tojson }} },
+  yAxis: { type: 'value' },
+  series: [{ data: {{ monthly | map(attribute='count') | list | tojson }}, type: 'bar', itemStyle: {color:'#69c0ff'} }]
+});
+</script>
+{% endblock %}

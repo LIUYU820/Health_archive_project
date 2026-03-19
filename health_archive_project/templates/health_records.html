@@ -1,0 +1,295 @@
+<!-- templates/health_records.html -->
+{% extends "base.html" %}
+{% block title %}我的健康档案{% endblock %}
+{% block content %}
+<h2 class="mb-4">📋 我的健康档案</h2>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="alert alert-warning alert-dismissible fade show text-center" role="alert" id="flash-message">
+      {{ messages[0] }}
+    </div>
+    <script>
+      setTimeout(function () {
+        const msg = document.getElementById("flash-message");
+        if (msg) msg.style.display = "none";
+      }, 3000);
+    </script>
+  {% endif %}
+{% endwith %}
+
+<!-- 表单部分保持不变 -->
+<form method="post" action="/submit_record" class="card p-4 shadow-sm mb-4">
+  <div class="row">
+    <div class="col-md-4 mb-3">
+      <label>身高 (cm)</label>
+      <input type="number" name="height" step="0.1" class="form-control">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label>体重 (kg)</label>
+      <input type="number" name="weight" step="0.1" class="form-control">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label>血压(mmHg，例如：120/80)</label>
+      <input type="text" name="blood_pressure" class="form-control">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label>血糖(mmol/L)</label>
+      <input type="text" name="blood_sugar" class="form-control">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label>过敏史</label>
+      <input type="text" name="allergy" class="form-control">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label>疾病史</label>
+      <input type="text" name="disease_history" class="form-control">
+    </div>
+    <div class="col-md-12 mb-3">
+      <label>备注</label>
+      <textarea name="note" class="form-control"></textarea>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary w-100">提交档案</button>
+</form>
+
+<!-- 历史记录表格保持不变 -->
+<h4>📈 历史记录</h4>
+<table class="table table-bordered table-hover mt-3">
+  <thead class="table-light">
+    <tr>
+      <th>日期</th>
+      <th>身高</th>
+      <th>体重</th>
+      <th>血压</th>
+      <th>血糖</th>
+      <th>过敏史</th>
+      <th>疾病史</th>
+      <th>备注</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.record_date }}</td>
+      <td>{{ r.height }}</td>
+      <td>{{ r.weight }}</td>
+      <td>{{ r.blood_pressure }}</td>
+      <td>{{ r.blood_sugar }}</td>
+      <td>{{ r.allergy }}</td>
+      <td>{{ r.disease_history }}</td>
+      <td>{{ r.note }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- 四个独立折线图容器 -->
+<h4 class="mt-5">📊 健康指标趋势</h4>
+<div class="row g-4">
+  <!-- 身高折线图 -->
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h5 class="text-center mb-3">身高变化趋势</h5>
+      <canvas id="heightChart" height="300"></canvas>
+    </div>
+  </div>
+
+  <!-- 体重折线图 -->
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h5 class="text-center mb-3">体重变化趋势</h5>
+      <canvas id="weightChart" height="300"></canvas>
+    </div>
+  </div>
+
+  <!-- 血压折线图（含高低压） -->
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h5 class="text-center mb-3">血压变化趋势</h5>
+      <canvas id="bloodPressureChart" height="300"></canvas>
+    </div>
+  </div>
+
+  <!-- 血糖折线图 -->
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h5 class="text-center mb-3">血糖变化趋势</h5>
+      <canvas id="bloodSugarChart" height="300"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+fetch('/health_trend_data')
+  .then(response => response.json())
+  .then(data => {
+    // 1. 身高折线图配置
+    const heightCtx = document.getElementById('heightChart').getContext('2d');
+    new Chart(heightCtx, {
+      type: 'line',
+      data: {
+        labels: data.dates,
+        datasets: [{
+          label: '身高 (cm)',
+          data: data.heights,
+          borderColor: '#8A2BE2', // 紫色
+          backgroundColor: 'rgba(138, 43, 226, 0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#8A2BE2'
+        }]
+      },
+      options: {
+        scales: {
+          x: {
+            title: { display: true, text: '记录日期' },
+            ticks: { maxRotation: 45, minRotation: 45 }
+          },
+          y: {
+            title: { display: true, text: '身高 (cm)' },
+            // 根据数据自动适配刻度（示例数据为180cm，范围±2cm）
+            min: Math.min(...data.heights) - 2,
+            max: Math.max(...data.heights) + 2,
+            ticks: { stepSize: 1 } // 刻度间隔1cm
+          }
+        },
+        plugins: {
+          tooltip: { callbacks: { label: (ctx) => `身高: ${ctx.raw} cm` } }
+        }
+      }
+    });
+
+    // 2. 体重折线图配置
+    const weightCtx = document.getElementById('weightChart').getContext('2d');
+    new Chart(weightCtx, {
+      type: 'line',
+      data: {
+        labels: data.dates,
+        datasets: [{
+          label: '体重 (kg)',
+          data: data.weights,
+          borderColor: '#1E90FF', // 蓝色
+          backgroundColor: 'rgba(30, 144, 255, 0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#1E90FF'
+        }]
+      },
+      options: {
+        scales: {
+          x: {
+            title: { display: true, text: '记录日期' },
+            ticks: { maxRotation: 45, minRotation: 45 }
+          },
+          y: {
+            title: { display: true, text: '体重 (kg)' },
+            // 示例数据范围81.8-85.2kg，范围±1kg
+            min: Math.min(...data.weights) - 1,
+            max: Math.max(...data.weights) + 1,
+            ticks: { stepSize: 0.5 } // 刻度间隔0.5kg
+          }
+        },
+        plugins: {
+          tooltip: { callbacks: { label: (ctx) => `体重: ${ctx.raw} kg` } }
+        }
+      }
+    });
+
+    // 3. 血压折线图配置（收缩压+舒张压）
+    const bpCtx = document.getElementById('bloodPressureChart').getContext('2d');
+    new Chart(bpCtx, {
+      type: 'line',
+      data: {
+        labels: data.dates,
+        datasets: [
+          {
+            label: '收缩压 (mmHg)',
+            data: data.sys_bps,
+            borderColor: '#FF4500', // 红色
+            backgroundColor: 'rgba(255, 69, 0, 0.05)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#FF4500'
+          },
+          {
+            label: '舒张压 (mmHg)',
+            data: data.dia_bps,
+            borderColor: '#FFA500', // 橙色
+            backgroundColor: 'rgba(255, 165, 0, 0.05)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#FFA500'
+          }
+        ]
+      },
+      options: {
+        scales: {
+          x: {
+            title: { display: true, text: '记录日期' },
+            ticks: { maxRotation: 45, minRotation: 45 }
+          },
+          y: {
+            title: { display: true, text: '血压 (mmHg)' },
+            // 示例数据收缩压132-140，舒张压82-90，范围70-150
+            min: 70,
+            max: 150,
+            ticks: { stepSize: 10 } // 刻度间隔10mmHg
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.raw} mmHg`
+            }
+          }
+        }
+      }
+    });
+
+    // 4. 血糖折线图配置
+    const bsCtx = document.getElementById('bloodSugarChart').getContext('2d');
+    new Chart(bsCtx, {
+      type: 'line',
+      data: {
+        labels: data.dates,
+        datasets: [{
+          label: '血糖 (mmol/L)',
+          data: data.blood_sugars,
+          borderColor: '#32CD32', // 绿色
+          backgroundColor: 'rgba(50, 205, 50, 0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#32CD32'
+        }]
+      },
+      options: {
+        scales: {
+          x: {
+            title: { display: true, text: '记录日期' },
+            ticks: { maxRotation: 45, minRotation: 45 }
+          },
+          y: {
+            title: { display: true, text: '血糖 (mmol/L)' },
+            // 示例数据范围6.2-7.2mmol/L，范围±0.5
+            min: Math.min(...data.blood_sugars) - 0.5,
+            max: Math.max(...data.blood_sugars) + 0.5,
+            ticks: { stepSize: 0.2 } // 刻度间隔0.2mmol/L
+          }
+        },
+        plugins: {
+          tooltip: { callbacks: { label: (ctx) => `血糖: ${ctx.raw} mmol/L` } }
+        }
+      }
+    });
+  })
+  .catch(err => console.error('获取趋势数据失败:', err));
+</script>
+{% endblock %}

@@ -1,0 +1,481 @@
+<!--{% set full_width = True %}-->
+{% extends "base.html" %}
+{% block title %}智慧医疗-主页{% endblock %}
+
+{% block content %}
+
+<style>
+    /* 全局样式重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      color: #333;
+      background-color: #fff;
+    }
+
+    .content-wrapper {
+  width: 100%;
+  padding-left: 50px;
+  padding-right: 50px;
+      padding-top: 40px;
+      padding-bottom: 60px;
+  margin-left: 0;
+  margin-right: 0;
+
+}
+
+    .content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;   /* ✅ 两端对齐，取消居中堆叠 */
+  gap: 30px;
+  padding: 20px 20px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+
+
+
+   /* 轮播图容器：宽高适配 + 图片居中 */
+   .carousel {
+     position: relative;
+     width: 100%;
+    /* 可根据需求调整高度，或设为 auto 由图片决定 */
+     height: 500px;
+     overflow: hidden;
+     /* 让图片在容器内居中，避免变形 */
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     background-color: #f5f5f5; /* 加载时背景色 */
+   }
+   /* 轮播图图片：完整显示 + 自适应 */
+   .slide-image {
+   width: 100%;
+   height: 100%;
+   /* 保持图片比例，完整显示在容器内，空白处用背景色填充 */
+   object-fit: contain;
+   }
+
+    .carousel-container {
+      display: flex;
+      height: 100%;
+      transition: transform 0.5s ease-in-out;
+    }
+
+    .carousel-slide {
+      min-width: 100%;
+      height: 100%;
+      position: relative; /* 添加相对定位 */
+    }
+
+    /* 使用imq元素代替背景图，实现object-fit */
+    .slide-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover; /* 让图片覆盖整个容器 */
+      object-position: center; /* 图片居中显示 */
+    }
+
+    /* 轮播图内容 */
+    .slide-content {
+      position: absolute;
+      bottom: 20px;     /* 距离底部 20px */
+      right: 20px;      /* 距离右侧 20px */
+      background-color: rgba(0, 0, 0, 0.5);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 500px;
+      z-index: 10;
+    }
+
+    .slide-content h2 {
+      font-size: 24px;
+      margin-bottom: 15px;
+    }
+
+    .slide-content p {
+      font-size: 16px;
+      margin-bottom: 15px;
+    }
+
+    .slide-content a {
+      display: inline-block;
+      background-color: #007bff;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 16px;
+    }
+
+    /* 轮播图控制按钮 */
+    .carousel-prev,
+    .carousel-next {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background-color: rgba(0, 0, 0, 0.5);
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      z-index: 10;
+      font-size: 20px;
+    }
+
+    .carousel-prev {
+      left: 30px;
+    }
+
+    .carousel-next {
+      right: 30px;
+    }
+
+    .carousel-prev:hover,
+    .carousel-next:hover {
+      background-color: rgba(0, 0, 0, 0.8);
+    }
+
+    /* 轮播图指示器 */
+    .carousel-indicators {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 15px;
+    }
+
+    .indicator {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .indicator.active {
+      background-color: white;
+    }
+
+
+    .card {
+  width: 300px;
+  max-width: 100%;
+  text-align: center;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+
+    .card-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 25px;
+      background-color: #f0f8ff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 35px;
+      color: #007bff;
+    }
+
+    .card h3 {
+      font-size: 22px;       /* 比原来的 20px 略大 */
+      font-weight: bold;     /* 加粗 */
+      margin-bottom: 15px;
+    }
+
+    .card p {
+      font-size: 16px;
+      line-height: 1.7;
+      margin-bottom: 15px;
+      color: #666;
+    }
+
+    .card a {
+      font-size: 16px;
+      color: #007bff;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .card a:hover {
+      color: #0056b3;
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+      .card {
+       width: 100%;
+      }
+    }
+      .slide-content {
+        padding: 15px;
+        max-width: 90%;
+      }
+
+      .slide-content h2 {
+        font-size: 22px;
+      }
+
+      .slide-content p {
+        font-size: 14px;
+        margin-bottom: 15px;
+      }
+
+      .slide-content a {
+        padding: 10px 20px;
+        font-size: 14px;
+      }
+
+      .carousel-prev,
+      .carousel-next {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+
+      .carousel-indicators {
+        bottom: 20px;
+        gap: 10px;
+      }
+
+      .indicator {
+        width: 12px;
+        height: 12px;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 350px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .carousel {
+        height: 250px;
+      }
+
+      header {
+        padding: 10px 20px;
+      }
+
+      .logo-text {
+        display: none;
+      }
+
+      nav ul li {
+        margin: 0 8px;
+      }
+
+      nav ul li a {
+        font-size: 12px;
+      }
+
+      .user-name {
+        display: none;
+      }
+    }
+  </style>
+<section class="carousel">
+    <div class="carousel-container" id="carousel-container">
+      <!-- 轮播图1：imq11 -->
+      <div class="carousel-slide">
+        <img src="static/images/imq11.jpg" alt="个人健康档案系统" class="slide-image">
+      </div>
+
+      <!-- 轮播图2：imq5 -->
+      <div class="carousel-slide">
+        <img src="static/images/imq5.jpg" alt="医生专家库" class="slide-image">
+      </div>
+
+      <!-- 轮播图3：imq9 -->
+      <div class="carousel-slide">
+        <img src="static/images/imq9.jpg" alt="健康预警服务" class="slide-image">
+
+      </div>
+    </div>
+
+    <!-- 轮播图控制按钮 -->
+    <div class="carousel-prev" id="carousel-prev">
+      <i>&lt;</i>
+    </div>
+    <div class="carousel-next" id="carousel-next">
+      <i>&gt;</i>
+    </div>
+
+    <!-- 轮播图指示器 -->
+    <div class="carousel-indicators" id="carousel-indicators">
+      <div class="indicator active" data-index="0"></div>
+      <div class="indicator" data-index="1"></div>
+      <div class="indicator" data-index="2"></div>
+    </div>
+  </section>
+
+  <!-- 内容模块 -->
+<div class="content-wrapper">
+  <section class="content">
+    <div class="card">
+      <div class="card-icon">
+        <span>📁</span>
+      </div>
+      <h3><a href="/health_records" style="all: unset; cursor: pointer;">个人健康档案</a></h3>
+      <p>个人健康档案的建立有助于提高医疗服务质量，在就医时，医生可快速调阅个人健康档案，更快捷、准确地了解患者的病史和健康状况</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <span>📄</span>
+      </div>
+      <h3><a href="/health_report" style="all: unset; cursor: pointer;">个人健康报告</a></h3>
+      <p>个人健康报告是专业医生反馈给病人的报告，个人健康报告的建立有助于提高医疗服务质量，降低医疗成本</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <span>🔔</span>
+      </div>
+      <h3><a href="/health_warnings" style="all: unset; cursor: pointer;">健康预警</a></h3>
+      <p>健康预警是指通过分析个人健康数据，预测潜在的健康风险，以及发现亚健康、防止疾病的发生和发展，它是健康管理的重要环节</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <span>🧑‍⚕️</span>
+      </div>
+      <h3><a href="/doctors" style="all: unset; cursor: pointer;">医生专家库</a></h3>
+      <p>医生专家库是一个收录众多医生和专家信息的数据库，便于患者查询和选择合适的医生，提高医疗服务的效率和质量</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <span>💬</span>
+      </div>
+      <h3><a href="/consult" style="all: unset; cursor: pointer;">健康咨询</a></h3>
+      <p>用户可通过健康咨询功能向专家医生留言，旨在帮助人们了解自身健康状况，改善生活习惯，预防疾病，提升生活质量</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <span>🔒</span>
+      </div>
+      <h3><a href="/profile" style="all: unset; cursor: pointer;">个人账户管理</a></h3>
+      <p>个人账户管理用于用户管理自己的账户信息，包括修改密码、关联账户、修改账户信息和查看个人积分，用户可使用积分进行健康咨询等</p>
+    </div>
+    <!-- 在content部分的卡片中添加 -->
+    <div class="card">
+      <div class="card-icon">
+        <span>🏆</span>
+      </div>
+      <h3><a href="/point_store" style="all: unset; cursor: pointer;">积分商城</a></h3>
+      <p>通过健康管理获取积分，可在积分商城兑换健康服务和商品，激励您持续关注自身健康</p>
+    </div>
+  </section>
+</div>
+  <!-- JavaScript 轮播图逻辑 -->
+  <script>
+    // 获取DOM元素
+    const carouselContainer = document.getElementById('carousel-container');
+    const slides = document.querySelectorAll('.carousel-slide');
+    const prevBtn = document.getElementById('carousel-prev');
+    const nextBtn = document.getElementById('carousel-next');
+    const indicators = document.querySelectorAll('.indicator');
+
+    // 设置初始状态
+    let currentIndex = 0;
+    const slideCount = slides.length;
+    let autoplayInterval;
+
+    // 初始化轮播图
+    function initCarousel() {
+      // 设置轮播图容器宽度
+      carouselContainer.style.width = `${slideCount * 100}%`;
+
+      // 启动自动播放
+      startAutoplay();
+
+      // 添加事件监听器
+      prevBtn.addEventListener('click', () => {
+        stopAutoplay();
+        goToSlide(currentIndex - 1);
+        startAutoplay();
+      });
+
+      nextBtn.addEventListener('click', () => {
+        stopAutoplay();
+        goToSlide(currentIndex + 1);
+        startAutoplay();
+      });
+
+      indicators.forEach(indicator => {
+        indicator.addEventListener('click', () => {
+          stopAutoplay();
+          const index = parseInt(indicator.getAttribute('data-index'));
+          goToSlide(index);
+          startAutoplay();
+        });
+      });
+
+      // 响应式调整
+      window.addEventListener('resize', updateCarousel);
+    }
+
+    // 更新轮播图状态
+    function updateCarousel() {
+      goToSlide(currentIndex);
+    }
+
+    // 切换到指定幻灯片
+    function goToSlide(index) {
+      // 处理边界情况
+      if (index < 0) index = slideCount - 1;
+      if (index >= slideCount) index = 0;
+
+      // 更新当前索引
+      currentIndex = index;
+
+      // 移动轮播图容器
+      const offset = -currentIndex * 100;
+      carouselContainer.style.transform = `translateX(${offset}%)`;
+
+      // 更新指示器状态
+      indicators.forEach((indicator, i) => {
+        if (i === currentIndex) {
+          indicator.classList.add('active');
+        } else {
+          indicator.classList.remove('active');
+        }
+      });
+    }
+
+    // 开始自动播放
+    function startAutoplay() {
+      autoplayInterval = setInterval(() => {
+        goToSlide(currentIndex + 1);
+      }, 2500); // 每5秒切换一次
+    }
+
+    // 停止自动播放
+    function stopAutoplay() {
+      clearInterval(autoplayInterval);
+    }
+
+    // 初始化所有功能
+    document.addEventListener('DOMContentLoaded', initCarousel);
+  </script>
+
+{% endblock %}

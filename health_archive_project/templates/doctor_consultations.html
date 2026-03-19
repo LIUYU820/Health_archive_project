@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}我的咨询回复{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2 class="mb-4">📝 病人咨询列表</h2>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alert alert-info alert-dismissible fade show" role="alert">
+        {{ messages[0] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if consultations %}
+  <table class="table table-bordered table-hover">
+    <thead class="table-light">
+      <tr>
+        <th>病人</th>
+        <th>问题与回复</th>
+        <th>时间记录</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in consultations %}
+      <tr>
+        <td>{{ c.patient_name }}</td>
+        <td>
+          <p><strong>咨询内容：</strong><br>{{ c.question }}</p>
+
+          {% if c.doctor_reply %}
+            <p class="mt-2"><strong>✅ 我的回复：</strong><br>{{ c.doctor_reply }}</p>
+          {% else %}
+            <form method="post" action="{{ url_for('doctor_reply', id=c.id) }}">
+              <div class="mb-2">
+                <textarea name="reply" class="form-control" rows="2" placeholder="输入回复..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-sm btn-primary">提交回复</button>
+            </form>
+          {% endif %}
+        </td>
+        <td>
+          <small class="text-muted">🕒 咨询时间：{{ c.created_at }}</small><br>
+          {% if c.replied_at %}
+            <small class="text-muted">📩 回复时间：{{ c.replied_at }}</small>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p>暂无收到的咨询。</p>
+  {% endif %}
+</div>
+{% endblock %}

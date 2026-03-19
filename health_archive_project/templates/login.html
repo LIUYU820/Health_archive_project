@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}登录 - 智慧医养平台{% endblock %}
+
+{% block content %}
+<style>
+  .login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 20px;
+    background-color: #f8f9fa;
+  }
+
+  .login-box {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    background-color: #fff;
+  }
+
+  .login-image {
+    width: 45%;
+    background-image: url('{{ url_for('static', filename='images/imq8.jpg') }}');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    min-height: 500px;
+  }
+
+  .login-image::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0,123,255,0.1), rgba(0,123,255,0.3));
+  }
+
+  .login-form {
+    width: 55%;
+    padding: 40px;
+    background-color: #fff;
+  }
+
+  .login-form h2 {
+    font-size: 28px;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #555;
+    font-weight: 500;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    background-color: #f9f9f9;
+  }
+
+  .form-group input:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    background-color: #fff;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+  }
+
+  .btn {
+    padding: 12px 30px;
+    font-size: 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    text-align: center;
+    flex: 1;
+    border: none;
+  }
+
+  .btn-login {
+    background-color: #007bff;
+    color: #fff;
+  }
+
+  .btn-login:hover {
+    background-color: #0069d9;
+    transform: translateY(-2px);
+  }
+
+  .btn-register {
+    background-color: #f8f9fa;
+    color: #007bff;
+    border: 1px solid #e0e0e0 !important;
+  }
+
+  .btn-register:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+  }
+
+  .alert-message {
+    padding: 12px 15px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    border-radius: 6px;
+  }
+
+  .alert-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+  }
+
+  .alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border-left: 4px solid #28a745;
+  }
+
+  @media (max-width: 768px) {
+    .login-box {
+      flex-direction: column;
+    }
+    .login-image, .login-form {
+      width: 100%;
+    }
+    .login-image {
+      min-height: 200px;
+    }
+    .login-form {
+      padding: 30px;
+    }
+  }
+</style>
+
+<div class="login-container">
+  <div class="login-box">
+    <div class="login-image"></div>
+    <div class="login-form">
+      <h2>欢迎回来</h2>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert-message alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" id="loginForm">
+        <div class="form-group">
+          <label for="login_id">用户名/手机号/邮箱</label>
+          <input type="text" id="login_id" name="login_id" placeholder="请输入用户名、手机号或邮箱" required>
+        </div>
+        <div class="form-group">
+          <label for="password">密码</label>
+          <input type="password" id="password" name="password" placeholder="请输入密码" required>
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-login">登录</button>
+          <a href="{{ url_for('register') }}" class="btn btn-register">注册账号</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    document.getElementById('login_id').focus();
+
+  document.getElementById('loginForm').addEventListener('submit', function(e) {
+    const loginId = document.getElementById('login_id').value.trim();
+    const password = document.getElementById('password').value.trim();
+
+    if (!loginId || !password) {
+      e.preventDefault();
+      alert('请输入用户名/手机号/邮箱和密码');
+      return false;
+    }
+
+    return true;
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}智慧医养平台{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+      /* 基础样式 */
+      .user-box:hover {
+        background-color: #e2e6ea !important;
+        text-decoration: none;
+      }
+      .navbar-brand {
+        margin-left: 30px;
+        font-weight: bold;
+        font-size: 20px;
+      }
+      .footer-script {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background-color: #f8f9fa;
+        padding: 10px;
+        text-align: center;
+        font-size: 12px;
+        border-top: 1px solid #dee2e6;
+        z-index: 1000;
+      }
+      .footer-script a {
+        color: #007bff;
+        text-decoration: none;
+      }
+
+      /* 全局改进 */
+      body {
+          font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+          line-height: 1.6;
+          color: #333;
+          background-color: #f8f9fa;
+          padding-bottom: 60px; /* 给正文留出底部空间，数值和footer高度一致 */
+      }
+
+
+      /* 导航栏改进 */
+      .navbar {
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      }
+
+      .nav-link {
+        font-weight: 500;
+        padding: 8px 15px;
+        transition: all 0.2s;
+        border-radius: 4px;
+      }
+
+      .nav-link:hover {
+        background-color: rgba(0,123,255,0.1);
+        color: #007bff !important;
+      }
+
+      /* 卡片效果 */
+      .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      }
+
+      /* 按钮改进 */
+      .btn {
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        box-shadow: 0 4px 6px rgba(0,123,255,0.2);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 10px rgba(0,123,255,0.3);
+      }
+
+      /* 表单改进 */
+      .form-control {
+        border-radius: 6px;
+        padding: 10px 15px;
+        border: 1px solid #e0e0e0;
+      }
+
+      .form-control:focus {
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        border-color: #007bff;
+      }
+
+      /* 表格改进 */
+      .table {
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+      }
+
+      /* 动画效果 */
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .fade-in {
+        animation: fadeIn 0.5s ease forwards;
+      }
+
+      /* 通知样式 */
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        transform: translateX(200%);
+        transition: transform 0.3s ease;
+        z-index: 1100;
+      }
+
+      .notification-success {
+        background-color: #28a745;
+      }
+
+      .notification-error {
+        background-color: #dc3545;
+      }
+
+      .notification-warning {
+        background-color: #ffc107;
+        color: #212529;
+      }
+
+      .notification.show {
+        transform: translateX(0);
+      }
+
+      /* 响应式调整 */
+      @media (max-width: 992px) {
+        .navbar-collapse {
+          padding: 15px 0;
+        }
+        .nav-item {
+          margin: 5px 0;
+        }
+      }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm" style="margin-bottom: 0;">
+   <a class="navbar-brand" href="#">🩺 智慧医养平台</a>
+    {% if session.get('user_id') and request.endpoint not in ['login', 'register', 'index'] %}
+  <div class="collapse navbar-collapse">
+    <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a class="nav-link" href="/main">主页</a></li>
+      {% if session.get('role') == 'doctor' %}
+        <li class="nav-item"><a class="nav-link" href="/doctor/consultations">回复咨询</a></li>
+        <li class="nav-item"><a class="nav-link" href="/doctor/schedules">我的排班</a></li>
+      {% elif session.get('role') == 'admin' %}
+          <li class="nav-item"><a class="nav-link" href="/doctors">医生信息管理</a></li>
+        <li class="nav-item"><a class="nav-link " href="/admin/schedules">排班管理</a></li>
+          <li class="nav-item"><a class="nav-link " href="/admin_dashboard">后台数据</a></li>
+      {% else %}
+        <li class="nav-item"><a class="nav-link" href="/health_records">健康档案</a></li>
+        <li class="nav-item"><a class="nav-link" href="/health_report">健康报告</a></li>
+        <li class="nav-item"><a class="nav-link" href="/health_warnings">健康预警</a></li>
+        <li class="nav-item"><a class="nav-link" href="/doctors">医生专家库</a></li>
+        <li class="nav-item"><a class="nav-link" href="/consult">健康咨询</a></li>
+        <li class="nav-item"><a class="nav-link" href="/my_consultations">我的咨询</a></li>
+        <li class="nav-item"><a class="nav-link" href="/my_appointments">我的预约</a></li>
+        <li class="nav-item"><a class="nav-link" href="/point_store">积分商城</a></li>
+        <li class="nav-item"><a class="nav-link" href="/disease_query">疾病查询</a></li>
+      {% endif %}
+
+      <!-- 用户头像与身份 -->
+      <li class="nav-item">
+        <a class="nav-link d-flex align-items-center px-2 py-1 rounded" href="/profile"
+           style="background-color: #f8f9fa; transition: background-color 0.2s;">
+          <img src="{{ url_for('static', filename='uploads/' ~ session.get('avatar')) if session.get('avatar') else url_for('static', filename='default_avatar.png') }}"
+               class="rounded-circle me-2"
+               style="width: 36px; height: 36px; object-fit: cover; border: 2px solid #dee2e6;">
+          <span style="font-weight: 500; color: #333;">
+            {% if session.get('role') == 'admin' %}🔧{% elif session.get('role') == 'doctor' %}🩺{% endif %}
+            {{ session.get('username') }}
+          </span>
+        </a>
+      </li>
+
+    </ul>
+  </div>
+{% endif %}
+</nav>
+
+{% block content %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {{ super() }}
+{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+
+<!-- 小型页面脚本 -->
+<div class="footer-script">
+  <div>
+    <span>© 2025 智慧医养平台 | </span>
+    <span>当前时间: <span id="current-time"></span> | </span>
+    <span>访问量: <span id="visit-count">0</span> | </span>
+    <a href="#" id="back-to-top">返回顶部</a>
+  </div>
+</div>
+
+<script>
+  // 显示当前时间
+  function updateTime() {
+    const now = new Date();
+    document.getElementById('current-time').textContent =
+      `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+
+  // 模拟访问量计数
+  let visitCount = localStorage.getItem('visitCount') || 0;
+  visitCount++;
+  localStorage.setItem('visitCount', visitCount);
+  document.getElementById('visit-count').textContent = visitCount;
+
+  // 返回顶部功能
+  document.getElementById('back-to-top').addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // 页面加载动画
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.opacity = '0';
+    setTimeout(() => {
+      document.body.style.transition = 'opacity 0.3s ease';
+      document.body.style.opacity = '1';
+    }, 100);
+
+    // 为所有卡片添加动画
+    document.querySelectorAll('.card').forEach((card, index) => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(20px)';
+      card.style.animation = `fadeIn 0.5s ease forwards ${index * 0.1}s`;
+    });
+
+    // 平滑滚动
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelector(this.getAttribute('href')).scrollIntoView({
+          behavior: 'smooth'
+        });
+      });
+    });
+
+    // 表单验证提示
+    document.querySelectorAll('form').forEach(form => {
+      form.addEventListener('submit', function(e) {
+        const requiredFields = this.querySelectorAll('[required]');
+        let isValid = true;
+
+        requiredFields.forEach(field => {
+          if (!field.value.trim()) {
+            field.style.borderColor = '#dc3545';
+            isValid = false;
+          }
+        });
+
+        if (!isValid) {
+          e.preventDefault();
+          showNotification('请填写所有必填字段', 'error');
+        }
+      });
+
+      // 重置字段样式
+      this.querySelectorAll('[required]').forEach(field => {
+        field.addEventListener('input', function() {
+          this.style.borderColor = '';
+        });
+      });
+    });
+  });
+
+  // 通知提醒
+  function showNotification(message, type = 'success') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.classList.add('show');
+    }, 100);
+
+    setTimeout(() => {
+      notification.classList.remove('show');
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 300);
+    }, 3000);
+  }
+</script>
+</body>
+</html>

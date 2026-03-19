@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}医生排班管理{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>📅 我的排班</h2>
+  <form method="POST" class="mb-4">
+    <div class="row">
+      <div class="col">
+        <label>开始时间:</label>
+        <input type="datetime-local" name="start_time" required class="form-control">
+      </div>
+      <div class="col">
+        <label>结束时间:</label>
+        <input type="datetime-local" name="end_time" required class="form-control">
+      </div>
+      <div class="col">
+        <label>最多预约数:</label>
+        <input type="number" name="max_appointments" min="1" required class="form-control">
+      </div>
+      <div class="col">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary w-100">添加排班</button>
+      </div>
+    </div>
+  </form>
+  {% if schedules %}
+    <table class="table table-bordered">
+      <thead><tr><th>时间</th><th>最多</th><th>剩余</th></tr></thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td>{{ s.start_time }} ~ {{ s.end_time }}</td>
+          <td>{{ s.max_appointments }}</td>
+          <td>{{ s.available_appointments }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>暂无排班记录</p>
+  {% endif %}
+</div>
+{% endblock %}

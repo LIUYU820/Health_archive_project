@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}个人资料{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+        {{ messages[0] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="card shadow-sm p-4 mt-4">
+    <h3 class="mb-4 text-center"><i class="bi bi-person-circle"></i> 我的账户信息</h3>
+
+    <div class="text-center mb-4">
+      <img src="{{ url_for('static', filename='uploads/' ~ user.avatar) if user.avatar else url_for('static', filename='default_avatar.png') }}"
+           class="rounded-circle shadow" style="width: 140px; height: 140px; object-fit: cover;">
+      <div class="text-muted mt-2">当前头像</div>
+
+      <p class="mt-3 mb-1"><strong>用户名：</strong> {{ user.username }}</p>
+      <p><strong>身份：</strong> {{ user.role }}</p>
+      <p><strong>当前积分：</strong> {{ user.points }} 分</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="text-center mt-4">
+      <div class="mb-3 d-inline-block text-start" style="width: 300px;">
+        <label for="avatar" class="form-label">上传新头像</label>
+        <input type="file" name="avatar" id="avatar" class="form-control" accept=".jpg,.jpeg,.png,.gif" required>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-upload"></i> 上传头像
+        </button>
+      </div>
+    </form>
+
+    <div class="mt-4 text-center">
+      <a href="/change_password" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-key"></i> 修改密码
+      </a>
+      <a href="/logout" class="btn btn-outline-danger">
+        <i class="bi bi-box-arrow-right"></i> 退出登录
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

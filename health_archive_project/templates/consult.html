@@ -1,0 +1,23 @@
+<!-- templates/consult.html -->
+{% extends "base.html" %}
+{% block title %}健康咨询{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">💬 在线健康咨询</h2>
+
+<form method="post" action="/consult" class="card p-4 shadow-sm mb-4">
+  <div class="mb-3">
+    <label>选择医生</label>
+    <select name="doctor_id" class="form-select" required>
+      {% for d in doctors %}
+        <option value="{{ d.id }}">{{ d.name }} - {{ d.department }} - {{ d.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="mb-3">
+    <label>咨询内容</label>
+    <textarea name="question" class="form-control" rows="4" required></textarea>
+  </div>
+  <button type="submit" class="btn btn-primary w-100">提交咨询</button>
+</form>
+{% endblock %}

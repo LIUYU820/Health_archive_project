@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}用户注册 - 智慧医养平台{% endblock %}
+
+{% block content %}
+<style>
+  .register-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 20px;
+    background-color: #f8f9fa;
+  }
+
+  .register-box {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    background-color: #fff;
+  }
+
+  .register-image {
+    width: 50%;
+    background-image: url('{{ url_for('static', filename='images/imq12.jpg') }}');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    min-height: 600px;
+  }
+
+  .register-image::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0,123,255,0.1), rgba(0,123,255,0.3));
+  }
+
+  .register-form {
+    width: 50%;
+    padding: 40px;
+    background-color: #fff;
+  }
+
+  .register-form h2 {
+    font-size: 28px;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-group {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #555;
+    font-weight: 500;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    background-color: #f9f9f9;
+  }
+
+  .form-group input:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    background-color: #fff;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+  }
+
+  .btn {
+    padding: 12px 30px;
+    font-size: 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    text-align: center;
+    flex: 1;
+    border: none;
+  }
+
+  .btn-register {
+    background-color: #007bff;
+    color: #fff;
+  }
+
+  .btn-register:hover {
+    background-color: #0069d9;
+    transform: translateY(-2px);
+  }
+
+  .btn-login {
+    background-color: #f8f9fa;
+    color: #007bff;
+    border: 1px solid #e0e0e0 !important;
+  }
+
+  .btn-login:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+  }
+
+  .alert-message {
+    padding: 12px 15px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    border-radius: 6px;
+  }
+
+  .alert-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+  }
+
+  .alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border-left: 4px solid #28a745;
+  }
+
+  .full-width {
+    width: 100%;
+  }
+
+  @media (max-width: 992px) {
+    .register-box {
+      flex-direction: column;
+    }
+    .register-image, .register-form {
+      width: 100%;
+    }
+    .register-image {
+      min-height: 300px;
+    }
+    .form-row {
+      flex-direction: column;
+      gap: 15px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .register-form {
+      padding: 30px 20px;
+    }
+    .btn-group {
+      flex-direction: column;
+    }
+  }
+</style>
+
+<div class="register-container">
+  <div class="register-box">
+    <div class="register-image"></div>
+    <div class="register-form">
+      <h2>加入智慧医养平台</h2>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert-message alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="username">用户名</label>
+            <input type="text" id="username" name="username" placeholder="设置您的用户名" required>
+          </div>
+          <div class="form-group">
+            <label for="phone">手机号</label>
+            <input type="tel" id="phone" name="phone" placeholder="请输入11位手机号" required pattern="[0-9]{11}">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">密码</label>
+            <input type="password" id="password" name="password" placeholder="设置登录密码" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">确认密码</label>
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="请再次输入密码" required>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="email">电子邮箱</label>
+          <input type="email" id="email" name="email" placeholder="请输入常用邮箱" required>
+        </div>
+
+        <div class="btn-group">
+          <button type="submit" class="btn btn-register">立即注册</button>
+          <a href="{{ url_for('login') }}" class="btn btn-login">已有账号</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('registerForm');
+  const password = document.getElementById('password');
+  const confirmPassword = document.getElementById('confirm_password');
+
+  form.addEventListener('submit', function(e) {
+    // 客户端验证
+    if (password.value.length < 6) {
+      e.preventDefault();
+      alert('密码长度至少为6位');
+      password.focus();
+      return false;
+    }
+
+    if (password.value !== confirmPassword.value) {
+      e.preventDefault();
+      alert('两次输入的密码不一致');
+      confirmPassword.focus();
+      return false;
+    }
+
+    const phone = document.getElementById('phone').value;
+    if (!/^[0-9]{11}$/.test(phone)) {
+      e.preventDefault();
+      alert('请输入正确的11位手机号');
+      return false;
+    }
+
+    return true;
+  });
+
+  // 实时密码匹配检查
+  password.addEventListener('input', checkPasswordMatch);
+  confirmPassword.addEventListener('input', checkPasswordMatch);
+
+  function checkPasswordMatch() {
+    if (password.value && confirmPassword.value) {
+      if (password.value !== confirmPassword.value) {
+        confirmPassword.setCustomValidity('密码不匹配');
+      } else {
+        confirmPassword.setCustomValidity('');
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

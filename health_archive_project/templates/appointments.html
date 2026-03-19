@@ -1,0 +1,711 @@
+{% extends "base.html" %}
+{% block title %}{% if session.role == 'doctor' %}我的预约记录{% else %}预约挂号{% endif %}{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar-check"></i> {% if session.role == 'doctor' %}我的预约记录{% else %}在线预约挂号{% endif %}</h2>
+    <div>
+      <a href="/my_appointments" class="btn btn-outline-primary">
+        <i class="bi bi-journal-text"></i> 我的预约
+      </a>
+      <a href="/consult" class="btn btn-outline-success ms-2">
+        <i class="bi bi-chat-dots"></i> 在线咨询
+      </a>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- 快速预约指引 -->
+  <div class="card mb-4 bg-light border-0">
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <h5 class="mb-2"><i class="bi bi-info-circle text-primary"></i> 预约指引</h5>
+          <p class="mb-0 text-muted">
+            选择科室和日期查看可预约医生 → 点击预约按钮 → 完成支付（50元挂号费） → 预约成功
+          </p>
+        </div>
+        <div class="col-md-4 text-end">
+          <div class="badge bg-success fs-6">挂号费：¥50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筛选条件 -->
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      <h6 class="mb-0"><i class="bi bi-funnel"></i> 筛选条件</h6>
+    </div>
+    <div class="card-body">
+      <form method="get" class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">选择科室</label>
+          <select name="department" class="form-select" onchange="this.form.submit()">
+            <option value="">🏥 全部科室</option>
+            {% for dept in departments %}
+            <option value="{{ dept }}" {% if dept == selected_department %}selected{% endif %}>
+              {{ dept }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">选择日期</label>
+          <input type="date" name="date" value="{{ selected_date }}" class="form-control" 
+                 min="{{ today }}" max="{{ max_date }}" onchange="this.form.submit()">
+          <small class="text-muted">可预约未来30天</small>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">排序方式</label>
+          <select name="sort" class="form-select" onchange="this.form.submit()">
+            <option value="time" {% if request.args.get('sort') != 'popularity' %}selected{% endif %}>按时间排序</option>
+            <option value="popularity" {% if request.args.get('sort') == 'popularity' %}selected{% endif %}>按热度排序</option>
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 统计信息 -->
+  {% if schedules %}
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card text-center border-primary">
+        <div class="card-body">
+          <i class="bi bi-calendar-week text-primary fs-3"></i>
+          <h5 class="mt-2">{{ schedules|length }}</h5>
+          <small class="text-muted">可预约排班</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-success">
+        <div class="card-body">
+          <i class="bi bi-people text-success fs-3"></i>
+          <h5 class="mt-2">{{ unique_doctors|length if unique_doctors else 0 }}</h5>
+          <small class="text-muted">在线医生</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-info">
+        <div class="card-body">
+          <i class="bi bi-clock text-info fs-3"></i>
+          <h5 class="mt-2">{{ available_slots if available_slots else 0 }}</h5>
+          <small class="text-muted">可预约名额</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-warning">
+        <div class="card-body">
+          <i class="bi bi-star text-warning fs-3"></i>
+          <h5 class="mt-2">实时</h5>
+          <small class="text-muted">在线预约</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 预约排班卡片 -->
+  {% if schedules %}
+    <!-- 按科室分组排班数据 -->
+    {% set schedules_by_department = {} %}
+    {% for s in schedules %}
+      {% if s.department not in schedules_by_department %}
+        {% set _ = schedules_by_department.update({s.department: []}) %}
+      {% endif %}
+      {% set _ = schedules_by_department[s.department].append(s) %}
+    {% endfor %}
+
+    <div class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">
+          <i class="bi bi-calendar-week text-primary"></i> 未来30天预约排班 
+          <small class="text-muted ms-2">({{ schedules_by_department.keys()|length }} 个科室可预约)</small>
+        </h5>
+      </div>
+
+      <!-- 按科室显示预约卡片 -->
+      {% for department, dept_schedules in schedules_by_department.items() %}
+        <div class="department-section mb-5">
+          <!-- 科室标题 -->
+          <div class="department-header d-flex align-items-center mb-3">
+            <div class="department-icon me-3">
+              <i class="bi bi-hospital text-primary fs-4"></i>
+            </div>
+            <div>
+              <h4 class="mb-0">{{ department }}</h4>
+              <small class="text-muted">{{ dept_schedules|length }} 个可预约排班</small>
+            </div>
+          </div>
+
+          <!-- 医生预约卡片 -->
+          <div class="row g-3">
+            {% for s in dept_schedules|sort(attribute='start_time') %}
+              {% set start_time = s.start_time %}
+              {% set end_time = s.end_time %}
+              {% set weekday_names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] %}
+              {% set weekday = weekday_names[start_time.weekday()] %}
+              {% set used = s.max_appointments - s.available_appointments %}
+              {% set percentage = (used / s.max_appointments * 100)|int %}
+              
+              <div class="col-lg-4 col-md-6">
+                <div class="card doctor-appointment-card h-100 shadow-sm {% if s.available_appointments <= 0 %}border-danger{% elif s.available_appointments <= 2 %}border-warning{% else %}border-success{% endif %}">
+                  <!-- 卡片头部：日期和时间 -->
+                  <div class="card-header text-white {% if s.available_appointments <= 0 %}bg-secondary{% elif s.available_appointments <= 2 %}bg-warning{% else %}bg-primary{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h6 class="mb-0">{{ start_time.strftime('%Y年%m月%d日') }}</h6>
+                        <small>{{ weekday }}</small>
+                      </div>
+                      <div class="text-end">
+                        <div class="time-badge bg-white bg-opacity-20 px-2 py-1 rounded">
+                          <strong>{{ start_time.strftime('%H:%M') }} - {{ end_time.strftime('%H:%M') }}</strong>
+                        </div>
+                        <div class="mt-1">
+                          <small>
+                            {% if start_time.hour < 12 %}
+                              <i class="bi bi-sun"></i> 上午时段
+                            {% else %}
+                              <i class="bi bi-moon"></i> 下午时段
+                            {% endif %}
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="card-body">
+                    <!-- 医生信息 -->
+                    <div class="doctor-profile d-flex align-items-start mb-3">
+                      <div class="doctor-avatar me-3">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                          <i class="bi bi-person-fill fs-4"></i>
+                        </div>
+                      </div>
+                      <div class="flex-grow-1">
+                        <h5 class="mb-1 text-dark">{{ s.name }} 医生</h5>
+                        <span class="badge bg-secondary mb-2">{{ s.title }}</span>
+                        <p class="mb-0 text-muted small">{{ s.specialty }}</p>
+                      </div>
+                      <div class="appointment-status">
+                        {% if s.available_appointments > 0 %}
+                          <span class="badge bg-success">
+                            <i class="bi bi-check-circle"></i> 可预约
+                          </span>
+                        {% else %}
+                          <span class="badge bg-danger">
+                            <i class="bi bi-x-circle"></i> 已满
+                          </span>
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <!-- 专长标签 -->
+                    <div class="specialties mb-3">
+                      <small class="text-muted">专长：</small>
+                      {% set specialty_items = s.specialty.split('，') if s.specialty else ['综合诊疗'] %}
+                      {% for item in specialty_items[:3] %}
+                        <span class="badge bg-light text-dark me-1">{{ item.strip() }}</span>
+                      {% endfor %}
+                    </div>
+
+                    <!-- 名额信息 -->
+                    <div class="quota-section">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">剩余名额</span>
+                        <span class="quota-numbers">
+                          <span class="fw-bold fs-5 {% if s.available_appointments <= 2 %}text-danger{% elif s.available_appointments <= 5 %}text-warning{% else %}text-success{% endif %}">
+                            {{ s.available_appointments }}
+                          </span>
+                          <span class="text-muted">/{{ s.max_appointments }}</span>
+                        </span>
+                      </div>
+                      <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar 
+                          {% if percentage >= 80 %}bg-danger
+                          {% elif percentage >= 60 %}bg-warning
+                          {% else %}bg-success{% endif %}" 
+                          style="width: {{ percentage }}%">
+                        </div>
+                      </div>
+                      {% if s.available_appointments <= 2 and s.available_appointments > 0 %}
+                        <div class="alert alert-warning py-2 mb-0">
+                          <small><i class="bi bi-exclamation-triangle"></i> 名额紧张，请尽快预约</small>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <!-- 预约按钮 -->
+                  <div class="card-footer bg-transparent border-0 pt-0">
+                    {% if s.available_appointments > 0 %}
+                      <button type="button" class="btn btn-success w-100 btn-lg" 
+                              onclick="confirmAppointment({{ s.id }}, '{{ s.name }}', '{{ start_time.strftime('%Y-%m-%d %H:%M') }}', '{{ s.department }}')"
+                              data-bs-toggle="modal" data-bs-target="#appointmentModal">
+                        <i class="bi bi-calendar-plus"></i> 立即预约
+                      </button>
+                    {% else %}
+                      <button class="btn btn-secondary w-100 btn-lg" disabled>
+                        <i class="bi bi-calendar-x"></i> 名额已满
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+
+      <!-- 统计信息 -->
+      <div class="card mt-4 bg-light border-0">
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-3">
+              <div class="stat-item">
+                <i class="bi bi-calendar-week text-primary fs-4"></i>
+                <div class="mt-2">
+                  <strong class="d-block">{{ today }} - {{ max_date }}</strong>
+                  <small class="text-muted">预约时间段</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-item">
+                <i class="bi bi-list-check text-success fs-4"></i>
+                <div class="mt-2">
+                  <strong class="d-block">{{ schedules|length }}</strong>
+                  <small class="text-muted">总排班数</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-item">
+                <i class="bi bi-people text-info fs-4"></i>
+                <div class="mt-2">
+                  <strong class="d-block">{{ unique_doctors|length if unique_doctors else 0 }}</strong>
+                  <small class="text-muted">在线医生</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-item">
+                <i class="bi bi-clock text-warning fs-4"></i>
+                <div class="mt-2">
+                  <strong class="d-block">{{ available_slots if available_slots else 0 }}</strong>
+                  <small class="text-muted">剩余名额</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分页提示 -->
+    {% if schedules|length >= 10 %}
+    <div class="text-center mt-4">
+      <p class="text-muted">
+        <i class="bi bi-info-circle"></i> 
+        显示了 {{ schedules|length }} 个可预约排班，如需查看更多请调整筛选条件
+      </p>
+    </div>
+    {% endif %}
+
+  {% else %}
+    <!-- 空状态 -->
+    <div class="text-center py-5">
+      <div class="empty-state">
+        <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3 text-muted">暂无可预约排班</h4>
+        <p class="text-muted">
+          {% if selected_department or selected_date != today %}
+            请尝试调整筛选条件，或选择其他日期查看可预约医生
+          {% else %}
+            当前没有医生开放预约，请稍后再试
+          {% endif %}
+        </p>
+        <div class="mt-3">
+          <a href="/appointments" class="btn btn-primary">重置筛选</a>
+          <a href="/consult" class="btn btn-outline-success ms-2">在线咨询</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<!-- 预约确认模态框 -->
+<div class="modal fade" id="appointmentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-calendar-check"></i> 确认预约信息
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/appointments/book">
+        <div class="modal-body">
+          <input type="hidden" name="schedule_id" id="modal_schedule_id">
+          
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            请仔细核对预约信息，确认后将跳转至支付页面
+          </div>
+
+          <div class="row">
+            <div class="col-6">
+              <strong>预约医生：</strong>
+              <span id="modal_doctor_name"></span>
+            </div>
+            <div class="col-6">
+              <strong>所属科室：</strong>
+              <span id="modal_department"></span>
+            </div>
+          </div>
+          <hr>
+          <div class="row">
+            <div class="col-6">
+              <strong>预约时间：</strong>
+              <span id="modal_appointment_time"></span>
+            </div>
+            <div class="col-6">
+              <strong>挂号费用：</strong>
+              <span class="text-success"><strong>¥50</strong></span>
+            </div>
+          </div>
+          <hr>
+          <div class="mb-3">
+            <label class="form-label">预约备注（可选）</label>
+            <textarea name="note" class="form-control" rows="3" 
+                      placeholder="请简单描述您的症状或需要咨询的问题..."></textarea>
+          </div>
+          
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="agree_terms" required>
+            <label class="form-check-label" for="agree_terms">
+              我已阅读并同意 <a href="#" class="text-primary">预约服务条款</a> 和 <a href="#" class="text-primary">退款政策</a>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x-circle"></i> 取消
+          </button>
+          <button type="submit" class="btn btn-success btn-lg">
+            <i class="bi bi-credit-card"></i> 确认预约并支付
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmAppointment(scheduleId, doctorName, appointmentTime, department) {
+  document.getElementById('modal_schedule_id').value = scheduleId;
+  document.getElementById('modal_doctor_name').textContent = doctorName + ' 医生';
+  document.getElementById('modal_department').textContent = department;
+  document.getElementById('modal_appointment_time').textContent = appointmentTime;
+}
+
+// 自动设置默认日期为今天
+document.addEventListener('DOMContentLoaded', function() {
+  const dateInput = document.querySelector('input[name="date"]');
+  if (!dateInput.value) {
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.value = today;
+  }
+});
+
+// 卡片悬停效果增强
+document.addEventListener('DOMContentLoaded', function() {
+  const cards = document.querySelectorAll('.appointment-card');
+  cards.forEach(card => {
+    card.addEventListener('mouseenter', function() {
+      this.style.transition = 'all 0.3s ease';
+    });
+  });
+});
+</script>
+
+<style>
+/* 科室分组样式 */
+.department-section {
+  border-bottom: 2px solid #e9ecef;
+  padding-bottom: 2rem;
+}
+
+.department-header {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: 1.5rem;
+  border-radius: 12px;
+  border-left: 5px solid #0d6efd;
+}
+
+.department-icon {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 110, 253, 0.1);
+  border-radius: 50%;
+}
+
+/* 医生预约卡片样式 */
+.doctor-appointment-card {
+  transition: all 0.3s ease;
+  border-radius: 16px;
+  overflow: hidden;
+  border-width: 2px !important;
+}
+
+.doctor-appointment-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+}
+
+.doctor-appointment-card .card-header {
+  border-radius: 16px 16px 0 0;
+  padding: 1.25rem;
+  position: relative;
+}
+
+.doctor-appointment-card .card-body {
+  padding: 1.5rem;
+}
+
+.doctor-appointment-card .card-footer {
+  padding: 1.25rem;
+  background-color: transparent !important;
+}
+
+/* 医生头像和信息 */
+.doctor-profile {
+  position: relative;
+}
+
+.doctor-avatar {
+  flex-shrink: 0;
+}
+
+.doctor-avatar .rounded-circle {
+  border: 3px solid rgba(255,255,255,0.9);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* 时间徽章 */
+.time-badge {
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* 专长标签 */
+.specialties .badge {
+  font-size: 0.7rem;
+  padding: 0.3em 0.6em;
+  margin-bottom: 0.25rem;
+}
+
+/* 名额部分 */
+.quota-section {
+  background: rgba(248, 249, 250, 0.8);
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.quota-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+/* 预约状态徽章 */
+.appointment-status .badge {
+  font-size: 0.75rem;
+  padding: 0.5em 0.8em;
+}
+
+/* 进度条样式 */
+.progress {
+  height: 8px !important;
+  border-radius: 10px;
+  background-color: #e9ecef;
+  overflow: hidden;
+}
+
+.progress-bar {
+  border-radius: 10px;
+  transition: width 0.6s ease;
+}
+
+/* 按钮样式 */
+.doctor-appointment-card .btn-lg {
+  border-radius: 12px;
+  font-weight: 600;
+  padding: 0.875rem 1.25rem;
+  transition: all 0.3s ease;
+}
+
+.doctor-appointment-card .btn-success:hover {
+  background: linear-gradient(135deg, #157347 0%, #0f5132 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(21, 115, 71, 0.3);
+}
+
+/* 卡片边框颜色 */
+.border-success {
+  border-color: #198754 !important;
+}
+
+.border-warning {
+  border-color: #ffc107 !important;
+}
+
+.border-danger {
+  border-color: #dc3545 !important;
+}
+
+/* 统计信息 */
+.stat-item {
+  padding: 1rem;
+  text-align: center;
+}
+
+.stat-item i {
+  margin-bottom: 0.5rem;
+}
+
+.stat-item strong {
+  font-size: 1.25rem;
+  color: #495057;
+}
+
+.stat-item small {
+  font-size: 0.875rem;
+}
+
+/* 警告提示 */
+.alert-warning {
+  background-color: #fff3cd;
+  border-color: #ffecb3;
+  color: #856404;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .department-header {
+    padding: 1rem;
+  }
+  
+  .department-icon {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .doctor-appointment-card .card-header {
+    padding: 1rem;
+  }
+  
+  .doctor-appointment-card .card-body {
+    padding: 1.25rem;
+  }
+  
+  .doctor-appointment-card .card-footer {
+    padding: 1rem;
+  }
+  
+  .doctor-avatar .rounded-circle {
+    width: 50px !important;
+    height: 50px !important;
+  }
+  
+  .doctor-avatar .bi {
+    font-size: 1.2rem !important;
+  }
+  
+  .quota-section {
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .col-lg-4.col-md-6 {
+    margin-bottom: 1.5rem;
+  }
+  
+  .department-header h4 {
+    font-size: 1.1rem;
+  }
+  
+  .department-section {
+    margin-bottom: 2rem !important;
+  }
+}
+
+/* 卡片网格间距 */
+.row.g-3 > * {
+  padding-right: calc(var(--bs-gutter-x) * 0.5);
+  padding-left: calc(var(--bs-gutter-x) * 0.5);
+  margin-top: var(--bs-gutter-y);
+}
+
+/* 空状态样式保持不变 */
+.empty-state {
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.empty-state i {
+  font-size: 4rem;
+  color: #6c757d;
+  margin-bottom: 1rem;
+}
+
+/* 统计卡片样式 */
+.card.bg-light {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+  border: 1px solid #dee2e6 !important;
+}
+
+/* 动画效果 */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.doctor-appointment-card {
+  animation: slideInUp 0.6s ease-out;
+}
+
+.doctor-appointment-card:nth-child(odd) {
+  animation-delay: 0.1s;
+}
+
+.doctor-appointment-card:nth-child(even) {
+  animation-delay: 0.2s;
+}
+</style>
+{% endblock %}

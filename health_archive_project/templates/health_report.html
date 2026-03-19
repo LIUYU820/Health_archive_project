@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}健康报告{% endblock %}
+{% block content %}
+<div class="container">
+  <h2 class="mb-4">📊 我的健康报告</h2>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alert alert-info alert-dismissible fade show" role="alert">
+        {{ messages[0] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <table class="table table-bordered table-hover">
+    <thead class="table-light">
+      <tr>
+        <th>日期</th>
+        <th>BMI</th>
+        <th>体型</th>
+        <th>血压状态</th>
+        <th>血糖状态</th>
+        <th>建议</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.report_date }}</td>
+        <td>{{ r.bmi }}</td>
+        <td>{{ r.bmi_status }}</td>
+        <td>{{ r.blood_pressure_status }}</td>
+        <td>{{ r.blood_sugar_status }}</td>
+        <td>{{ r.suggestion }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

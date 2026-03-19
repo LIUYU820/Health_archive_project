@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}健康预警{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2 class="mb-4">⚠️ 健康预警记录</h2>
+
+  {% if warnings %}
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>预警时间</th>
+        <th>记录日期</th>
+        <th>类型</th>
+        <th>信息</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in warnings %}
+      <tr>
+        <td>{{ w.warning_date }}</td>
+        <td>{{ w.record_date }}</td>
+        <td>{{ w.warning_type }}</td>
+        <td>{{ w.warning_message }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="alert alert-success">🎉 当前没有健康预警</div>
+  {% endif %}
+</div>
+{% endblock %}

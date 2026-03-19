@@ -1,0 +1,565 @@
+{% extends "base.html" %}
+{% block title %}我的预约记录{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar-check text-primary"></i> 我的预约记录</h2>
+    <div>
+      <a href="/appointments" class="btn btn-primary">
+        <i class="bi bi-calendar-plus"></i> 新建预约
+      </a>
+      <a href="/consult" class="btn btn-outline-success ms-2">
+        <i class="bi bi-chat-dots"></i> 在线咨询
+      </a>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- 统计卡片 -->
+  {% if stats %}
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card text-center border-primary h-100">
+        <div class="card-body">
+          <i class="bi bi-calendar-week text-primary fs-3"></i>
+          <h5 class="mt-2 mb-0">{{ stats.total_appointments or 0 }}</h5>
+          <small class="text-muted">总预约数</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-success h-100">
+        <div class="card-body">
+          <i class="bi bi-check-circle text-success fs-3"></i>
+          <h5 class="mt-2 mb-0">{{ stats.paid_appointments or 0 }}</h5>
+          <small class="text-muted">已支付</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-info h-100">
+        <div class="card-body">
+          <i class="bi bi-clock text-info fs-3"></i>
+          <h5 class="mt-2 mb-0">{{ stats.upcoming_appointments or 0 }}</h5>
+          <small class="text-muted">即将就诊</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center border-warning h-100">
+        <div class="card-body">
+          <i class="bi bi-currency-yen text-warning fs-3"></i>
+          <h5 class="mt-2 mb-0">¥{{ stats.total_amount or 0 }}</h5>
+          <small class="text-muted">总消费</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 预约记录列表 -->
+  {% if appointments %}
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-list-ul"></i> 预约记录列表
+          <small class="ms-2">({{ appointments|length }} 条记录)</small>
+        </h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for appointment in appointments %}
+            {% set start_time = appointment.start_time %}
+            {% set end_time = appointment.end_time %}
+            {% set weekday_names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] %}
+            {% set weekday = weekday_names[start_time.weekday()] %}
+            {% set is_upcoming = start_time > current_time %}
+            {% set is_today = start_time.strftime('%Y-%m-%d') == current_time.strftime('%Y-%m-%d') %}
+            
+            <div class="list-group-item appointment-record">
+              <div class="row align-items-center">
+                <!-- 状态指示 -->
+                <div class="col-md-1">
+                  <div class="status-indicator text-center">
+                    {% if appointment.status == 'completed' %}
+                      <div class="status-icon bg-success text-white">
+                        <i class="bi bi-check-lg"></i>
+                      </div>
+                      <small class="text-success">已完成</small>
+                    {% elif appointment.status == 'paid' %}
+                      {% if is_upcoming %}
+                        <div class="status-icon bg-info text-white">
+                          <i class="bi bi-clock"></i>
+                        </div>
+                        <small class="text-info">待就诊</small>
+                      {% else %}
+                        <div class="status-icon bg-warning text-white">
+                          <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <small class="text-warning">已过期</small>
+                      {% endif %}
+                    {% elif appointment.status == 'pending' %}
+                      <div class="status-icon bg-secondary text-white">
+                        <i class="bi bi-credit-card"></i>
+                      </div>
+                      <small class="text-secondary">待支付</small>
+                    {% else %}
+                      <div class="status-icon bg-danger text-white">
+                        <i class="bi bi-x-lg"></i>
+                      </div>
+                      <small class="text-danger">已取消</small>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <!-- 日期时间 -->
+                <div class="col-md-2">
+                  <div class="date-time-section">
+                    <div class="date-main">{{ start_time.strftime('%m月%d日') }}</div>
+                    <div class="date-sub">{{ start_time.strftime('%Y年') }}</div>
+                    <span class="badge {% if start_time.weekday() >= 5 %}bg-warning{% else %}bg-info{% endif %} mt-1">
+                      {{ weekday }}
+                    </span>
+                    {% if is_today %}
+                      <span class="badge bg-danger mt-1">今天</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <!-- 时间段 -->
+                <div class="col-md-2">
+                  <div class="time-section">
+                    <div class="time-badge">
+                      <span class="badge {% if start_time.hour < 12 %}bg-success{% else %}bg-primary{% endif %} fs-6">
+                        {{ start_time.strftime('%H:%M') }}-{{ end_time.strftime('%H:%M') }}
+                      </span>
+                    </div>
+                    <div class="time-period mt-1">
+                      {% if start_time.hour < 12 %}
+                        <i class="bi bi-sun text-success"></i> 上午时段
+                      {% else %}
+                        <i class="bi bi-moon text-primary"></i> 下午时段
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 医生信息 -->
+                <div class="col-md-3">
+                  <div class="doctor-info">
+                    <div class="doctor-name">
+                      <strong class="text-dark">{{ appointment.doctor_name }} 医生</strong>
+                      <span class="badge bg-secondary ms-2">{{ appointment.doctor_title }}</span>
+                    </div>
+                    <div class="doctor-department text-muted mt-1">
+                      <i class="bi bi-hospital text-primary"></i> {{ appointment.department }}
+                    </div>
+                    <div class="doctor-specialty text-muted small mt-1">
+                      专长：{{ appointment.specialty[:25] }}{% if appointment.specialty|length > 25 %}...{% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 订单信息 -->
+                <div class="col-md-2">
+                  <div class="order-info">
+                    <div class="order-number">
+                      <small class="text-muted">订单号：</small>
+                      <code class="text-primary">{{ appointment.order_no }}</code>
+                    </div>
+                    <div class="amount mt-1">
+                      <span class="text-success fw-bold">¥{{ appointment.amount }}</span>
+                    </div>
+                    {% if appointment.payment_time %}
+                      <div class="payment-time mt-1">
+                        <small class="text-muted">
+                          <i class="bi bi-credit-card"></i> 
+                          {{ appointment.payment_time.strftime('%m-%d %H:%M') }}
+                        </small>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="col-md-2">
+                  <div class="action-buttons text-end">
+                    {% if appointment.status == 'pending' %}
+                      <a href="/payment/{{ appointment.order_no }}" class="btn btn-success btn-sm">
+                        <i class="bi bi-credit-card"></i> 去支付
+                      </a>
+                    {% elif appointment.status == 'paid' and is_upcoming %}
+                      <button class="btn btn-info btn-sm" disabled>
+                        <i class="bi bi-clock"></i> 等待就诊
+                      </button>
+                    {% elif appointment.status == 'completed' %}
+                      <button class="btn btn-outline-secondary btn-sm" disabled>
+                        <i class="bi bi-check-circle"></i> 已完成
+                      </button>
+                    {% endif %}
+                    
+                    <!-- 详情按钮 -->
+                    <button class="btn btn-outline-primary btn-sm mt-1" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#appointmentDetailModal"
+                            onclick="showAppointmentDetail({{ appointment.id }}, '{{ appointment.doctor_name }}', '{{ appointment.department }}', '{{ start_time.strftime('%Y-%m-%d %H:%M') }}', '{{ end_time.strftime('%H:%M') }}', '{{ appointment.status }}', '{{ appointment.order_no }}', '{{ appointment.amount }}')">
+                      <i class="bi bi-eye"></i> 详情
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 紧急提醒 -->
+              {% if appointment.status == 'paid' and is_today %}
+                <div class="row mt-2">
+                  <div class="col-12">
+                    <div class="alert alert-warning py-2 mb-0">
+                      <i class="bi bi-exclamation-triangle"></i> 
+                      <strong>今日就诊提醒：</strong>请准时到达医院，建议提前30分钟到达进行登记。
+                    </div>
+                  </div>
+                </div>
+              {% elif appointment.status == 'pending' %}
+                <div class="row mt-2">
+                  <div class="col-12">
+                    <div class="alert alert-info py-2 mb-0">
+                      <i class="bi bi-info-circle"></i> 
+                      <strong>支付提醒：</strong>请尽快完成支付，未支付的预约将在24小时后自动取消。
+                    </div>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  {% else %}
+    <!-- 空状态 -->
+    <div class="text-center py-5">
+      <div class="empty-state">
+        <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3 text-muted">暂无预约记录</h4>
+        <p class="text-muted">您还没有任何预约记录，开始预约您的第一次就诊吧！</p>
+        <div class="mt-3">
+          <a href="/appointments" class="btn btn-primary">
+            <i class="bi bi-calendar-plus"></i> 立即预约
+          </a>
+          <a href="/consult" class="btn btn-outline-success ms-2">
+            <i class="bi bi-chat-dots"></i> 在线咨询
+          </a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<!-- 预约详情模态框 -->
+<div class="modal fade" id="appointmentDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-calendar-check"></i> 预约详情
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">
+            <h6 class="text-primary">就诊信息</h6>
+            <table class="table table-sm">
+              <tr><td><strong>预约医生：</strong></td><td id="modal-doctor"></td></tr>
+              <tr><td><strong>所属科室：</strong></td><td id="modal-department"></td></tr>
+              <tr><td><strong>就诊时间：</strong></td><td id="modal-time"></td></tr>
+              <tr><td><strong>预约状态：</strong></td><td id="modal-status"></td></tr>
+            </table>
+          </div>
+          <div class="col-md-6">
+            <h6 class="text-success">订单信息</h6>
+            <table class="table table-sm">
+              <tr><td><strong>订单号：</strong></td><td id="modal-order"></td></tr>
+              <tr><td><strong>挂号费：</strong></td><td id="modal-amount"></td></tr>
+              <tr><td><strong>支付状态：</strong></td><td id="modal-payment"></td></tr>
+            </table>
+          </div>
+        </div>
+        
+        <hr>
+        
+        <div class="row">
+          <div class="col-12">
+            <h6 class="text-info">就诊须知</h6>
+            <div class="alert alert-info">
+              <ul class="mb-0">
+                <li>请携带身份证件及就诊卡</li>
+                <li>建议提前30分钟到达医院</li>
+                <li>如需取消或改期，请提前24小时联系医院</li>
+                <li>就诊当天请注意个人防护</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+        <button type="button" class="btn btn-primary" onclick="window.open('/consult', '_blank')">
+          <i class="bi bi-chat-dots"></i> 咨询医生
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showAppointmentDetail(id, doctor, department, startTime, endTime, status, orderNo, amount) {
+  document.getElementById('modal-doctor').textContent = doctor + ' 医生';
+  document.getElementById('modal-department').textContent = department;
+  document.getElementById('modal-time').textContent = startTime + ' - ' + endTime;
+  document.getElementById('modal-order').textContent = orderNo;
+  document.getElementById('modal-amount').textContent = '¥' + amount;
+  
+  // 状态显示
+  let statusText = '';
+  let statusClass = '';
+  switch(status) {
+    case 'completed':
+      statusText = '已完成';
+      statusClass = 'text-success';
+      break;
+    case 'paid':
+      statusText = '已支付';
+      statusClass = 'text-info';
+      break;
+    case 'pending':
+      statusText = '待支付';
+      statusClass = 'text-warning';
+      break;
+    default:
+      statusText = '已取消';
+      statusClass = 'text-danger';
+  }
+  document.getElementById('modal-status').innerHTML = `<span class="${statusClass}">${statusText}</span>`;
+  
+  // 支付状态
+  let paymentText = status === 'paid' || status === 'completed' ? '已支付' : '未支付';
+  let paymentClass = status === 'paid' || status === 'completed' ? 'text-success' : 'text-warning';
+  document.getElementById('modal-payment').innerHTML = `<span class="${paymentClass}">${paymentText}</span>`;
+}
+
+// 列表项悬停效果
+document.querySelectorAll('.appointment-record').forEach(item => {
+  item.addEventListener('mouseenter', function() {
+    this.style.backgroundColor = '#f8f9fa';
+    this.style.transition = 'background-color 0.2s ease';
+  });
+  
+  item.addEventListener('mouseleave', function() {
+    this.style.backgroundColor = '';
+  });
+});
+</script>
+
+<style>
+/* 预约记录项样式 */
+.appointment-record {
+  padding: 1.5rem 1rem;
+  border: none !important;
+  transition: all 0.2s ease;
+}
+
+.appointment-record:hover {
+  background-color: #f8f9fa !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* 状态指示器 */
+.status-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.status-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+}
+
+/* 日期时间部分 */
+.date-time-section {
+  text-align: center;
+}
+
+.date-main {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #495057;
+}
+
+.date-sub {
+  font-size: 0.85rem;
+  color: #6c757d;
+  margin-bottom: 0.5rem;
+}
+
+/* 时间部分 */
+.time-section {
+  text-align: center;
+}
+
+.time-badge .badge {
+  font-size: 0.9rem;
+  padding: 0.5em 0.8em;
+}
+
+.time-period {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+/* 医生信息 */
+.doctor-info {
+  padding-left: 0.5rem;
+}
+
+.doctor-name {
+  margin-bottom: 0.5rem;
+}
+
+.doctor-department {
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.doctor-specialty {
+  line-height: 1.3;
+}
+
+/* 订单信息 */
+.order-info {
+  font-size: 0.9rem;
+}
+
+.order-number code {
+  font-size: 0.8rem;
+  padding: 0.2em 0.4em;
+}
+
+/* 操作按钮 */
+.action-buttons .btn {
+  min-width: 80px;
+}
+
+/* 统计卡片 */
+.card.border-primary {
+  border-color: #0d6efd !important;
+}
+
+.card.border-success {
+  border-color: #198754 !important;
+}
+
+.card.border-info {
+  border-color: #0dcaf0 !important;
+}
+
+.card.border-warning {
+  border-color: #ffc107 !important;
+}
+
+/* 空状态 */
+.empty-state {
+  padding: 3rem 2rem;
+}
+
+.empty-state i {
+  color: #6c757d;
+  margin-bottom: 1rem;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .appointment-record {
+    padding: 1rem 0.5rem;
+  }
+  
+  .col-md-1, .col-md-2, .col-md-3 {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  
+  .action-buttons {
+    text-align: center !important;
+  }
+  
+  .status-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 1rem;
+  }
+  
+  .date-main {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .appointment-record .row > div {
+    margin-bottom: 0.75rem;
+  }
+  
+  .time-badge .badge {
+    font-size: 0.8rem;
+    padding: 0.4em 0.6em;
+  }
+}
+
+/* 警告提示样式 */
+.alert-warning {
+  border-left: 4px solid #ffc107;
+}
+
+.alert-info {
+  border-left: 4px solid #0dcaf0;
+}
+
+/* 徽章样式 */
+.badge {
+  font-weight: 500;
+}
+
+/* 模态框样式 */
+.modal-header {
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+}
+
+.modal-body table td {
+  border: none;
+  padding: 0.5rem 0;
+}
+
+.modal-body table td:first-child {
+  width: 30%;
+  color: #6c757d;
+}
+</style>
+{% endblock %}

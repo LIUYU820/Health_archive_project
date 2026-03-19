@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}智慧医疗 - 首页{% endblock %}
+
+{% block content %}
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Microsoft YaHei', sans-serif;
+  }
+
+  html, body {
+  height: 100vh;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+
+  .index-container {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 100px 80px;
+    gap: 80px;
+    min-height: 100vh; /* 保留导航栏高度，避免遮挡 */
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  /* 背景图 + 半透明遮罩 */
+  .index-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    background: url('{{ url_for('static', filename='images/imq14.jpg') }}') no-repeat center center / cover;
+
+    opacity: 0.30; /* 控制透明度 */
+    pointer-events: none;
+  }
+
+  .text-content {
+    width: 30%;
+    z-index: 1;
+  }
+
+  .text-content h1 {
+    font-size: 36px;
+    margin-bottom: 20px;
+    color: #333;
+  }
+
+  .text-content p {
+    line-height: 1.8;
+    margin-bottom: 30px;
+    color: #555;
+    font-size: 16px;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 15px;
+  }
+
+  .btn {
+    padding: 12px 25px;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .btn-login {
+    background-color: #007bff;
+    color: #fff;
+    border: 1px solid #007bff;
+  }
+
+  .btn-login:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+  }
+
+  .btn-register {
+    background-color: #fff;
+    color: #007bff;
+    border: 1px solid #007bff;
+  }
+
+  .btn-register:hover {
+    background-color: #f0f8ff;
+  }
+
+  .img-content {
+    width: 30%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    justify-content: flex-start;
+    margin-top: 52px;
+    z-index: 1;
+  }
+
+  .img-content img {
+    width: calc(33.333% - 8px);
+    height: 90px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+</style>
+
+<section class="index-container">
+  <div class="text-content">
+    <h1>个人健康档案系统</h1>
+    <p>
+      智慧医养大数据公共服务平台是在我国人口老龄化趋势日益严峻的背景下应运而生的一项重要服务，个人健康档案系统是其子模块。随着人口老龄化的加剧，老年人对于医疗和养老服务的需求不断增长，而传统的医疗服务模式已经难以满足这种日益多样化、个性化的需求。智慧医养大数据公共服务平台旨在通过科技手段，为老年人提供更加全面、便捷、个性化的健康管理服务。
+    </p>
+    <div class="btn-group">
+      <a href="{{ url_for('login') }}" class="btn btn-login">登录</a>
+      <a href="{{ url_for('register') }}" class="btn btn-register">注册</a>
+    </div>
+  </div>
+  <div class="img-content">
+    {% for i in range(1, 10) %}
+      <img src="{{ url_for('static', filename='images/imq' ~ i ~ '.jpg') }}" alt="展示图{{ i }}">
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

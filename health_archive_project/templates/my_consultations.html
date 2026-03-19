@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}我的咨询{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2 class="mb-4">💬 我的健康咨询</h2>
+
+  {% for c in consultations %}
+    <div class="card mb-3 shadow-sm">
+      <div class="card-body">
+        <p><strong>📨 你问医生：</strong> {{ c.question }}</p>
+        <p><strong>👨‍⚕️ 医生：</strong> {{ c.doctor_name }}（{{ c.doctor_title }}）</p>
+
+        {% if c.doctor_reply %}
+          <p><strong>✅ 医生回复：</strong> {{ c.doctor_reply }}</p>
+        {% else %}
+          <p class="text-muted">⏳ 医生尚未回复</p>
+        {% endif %}
+
+        <hr>
+        <p class="text-muted mb-0">🕒 提问时间：{{ c.created_at }}</p>
+        {% if c.replied_at %}
+          <p class="text-muted">✅ 回复时间：{{ c.replied_at }}</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}积分商城 - 智慧医养平台{% endblock %}
+
+{% block content %}
+<style>
+  .point-store-container {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 20px;
+  }
+
+  .store-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .points-info {
+    background-color: #f8f9fa;
+    padding: 15px 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .points-count {
+    font-size: 24px;
+    font-weight: bold;
+    color: #007bff;
+  }
+
+  .checkin-btn {
+    background-color: #28a745;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .checkin-btn:hover {
+    background-color: #218838;
+    transform: translateY(-2px);
+  }
+
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+    margin-top: 30px;
+  }
+
+  .product-card {
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+  }
+
+  .product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+  }
+
+  .product-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+  }
+
+  .product-info {
+    padding: 20px;
+  }
+
+  .product-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #333;
+  }
+
+  .product-description {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 15px;
+    line-height: 1.5;
+  }
+
+  .product-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 15px;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .product-points {
+    font-size: 16px;
+    font-weight: bold;
+    color: #ff6b6b;
+  }
+
+  .redeem-btn {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .redeem-btn:hover {
+    background-color: #0069d9;
+  }
+
+  .redeem-btn:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+  }
+
+  .stock-info {
+    font-size: 13px;
+    color: #888;
+    margin-top: 5px;
+  }
+
+  @media (max-width: 768px) {
+    .store-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 15px;
+    }
+
+    .products-grid {
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    }
+  }
+</style>
+
+<div class="point-store-container">
+  <div class="store-header">
+    <h2>积分商城</h2>
+    <div class="points-info">
+      <div>
+        <span>当前积分：</span>
+        <span class="points-count">{{ user_points }}</span>
+      </div>
+      <button class="checkin-btn" id="checkin-btn">每日签到</button>
+    </div>
+  </div>
+
+  <p>使用积分兑换健康服务和商品，提升您的健康生活质量</p>
+
+  <div class="products-grid">
+    {% for product in products %}
+    <div class="product-card">
+      <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-image">
+      <div class="product-info">
+        <h3 class="product-title">{{ product.name }}</h3>
+        <p class="product-description">{{ product.description }}</p>
+        <div class="product-footer">
+          <span class="product-points">{{ product.points_required }}积分</span>
+          <button class="redeem-btn"
+                  data-product-id="{{ product.id }}"
+                  data-points="{{ product.points_required }}"
+                  {% if user_points < product.points_required or product.stock <= 0 %}disabled{% endif %}>
+            {% if product.stock <= 0 %}已售罄{% else %}立即兑换{% endif %}
+          </button>
+        </div>
+        <div class="stock-info">库存: {{ product.stock }}件</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 签到功能
+  document.getElementById('checkin-btn').addEventListener('click', function() {
+    fetch('/checkin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert(data.message);
+        document.querySelector('.points-count').textContent = data.points;
+        this.disabled = true;
+        this.textContent = '今日已签到';
+      } else {
+        alert(data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+    });
+  });
+
+  // 兑换功能
+  document.querySelectorAll('.redeem-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const productId = this.dataset.productId;
+      const points = parseInt(this.dataset.points);
+
+      if (confirm(`确定要兑换此商品吗？将消耗 ${points} 积分`)) {
+        fetch('/redeem/' + productId, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'success') {
+            alert(data.message);
+            document.querySelector('.points-count').textContent = data.remaining_points;
+            // 更新按钮状态
+            this.disabled = true;
+            this.textContent = '兑换成功';
+            // 更新库存显示
+            const stockInfo = this.closest('.product-footer').nextElementSibling;
+            const currentStock = parseInt(stockInfo.textContent.match(/\d+/)[0]);
+            stockInfo.textContent = `库存: ${currentStock - 1}件`;
+          } else {
+            alert(data.message);
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+        });
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
